@@ -25,8 +25,8 @@ public final class GameView extends GLSurfaceView {
         setEGLConfigChooser((egl, display) -> {
             // {r, g, b, a, depth, stencil} — try common configs, fall back gracefully
             int[][] specs = {
-                {8, 8, 8, 0, 24, 8}, {8, 8, 8, 0, 16, 8}, {8, 8, 8, 8, 16, 8},
-                {5, 6, 5, 0, 16, 0}, {5, 6, 5, 0, 24, 8}, {4, 4, 4, 0, 16, 0},
+                {8, 8, 8, 8, 24, 8}, {8, 8, 8, 8, 16, 8}, {8, 8, 8, 0, 24, 8},
+                {8, 8, 8, 0, 16, 8}, {5, 6, 5, 0, 16, 0}, {4, 4, 4, 0, 16, 0},
             };
             for (int[] s : specs) {
                 int[] attrs2 = {

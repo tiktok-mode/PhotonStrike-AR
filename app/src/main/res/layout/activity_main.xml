@@ -227,6 +227,15 @@
             android:letterSpacing="0.25" />
 
         <TextView
+            android:id="@+id/versionTv"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text=""
+            android:textColor="@color/text_dim"
+            android:textSize="11sp" />
+
+        <TextView
             android:id="@+id/menuBest"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -264,6 +273,17 @@
             android:text="@string/sound_on"
             android:textColor="@color/text_primary"
             android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/glErrorTv"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:text=""
+            android:textColor="@color/red"
+            android:textSize="12sp"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/howtoTv"

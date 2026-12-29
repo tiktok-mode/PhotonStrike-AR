@@ -40,6 +40,8 @@ public class MainActivity extends AppCompatActivity {
     private boolean cameraBound = false;
 
     private TextView scoreTv, waveTv, ammoTv, btnWeapon, waveBanner, menuBest, overScore, overBest, btnSound;
+    private TextView versionTv, glErrorTv;
+    private GameRenderer renderer;
     private android.widget.ProgressBar healthBar;
     private View flashView, menuPanel, overPanel, pausePanel;
 
@@ -58,19 +60,8 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        // Save any crash to Android/data/com.photonstrike.ar/files/crash.txt for diagnosis
-        final Thread.UncaughtExceptionHandler prev =
-                Thread.getDefaultUncaughtExceptionHandler();
-        Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
-            try {
-                java.io.File f = new java.io.File(getExternalFilesDir(null), "crash.txt");
-                java.io.PrintWriter pw = new java.io.PrintWriter(f);
-                pw.println(android.util.Log.getStackTraceString(e));
-                pw.close();
-            } catch (Exception ignored) {
-            }
-            if (prev != null) prev.uncaughtException(t, e);
-        });
+        // Full crash reporting: toast on screen + Downloads/crash file
+        installCrashReporter();
 
         setContentView(R.layout.activity_main);
 
@@ -85,7 +76,8 @@ public class MainActivity extends AppCompatActivity {
         cameraView.setImplementationMode(PreviewView.ImplementationMode.PERFORMANCE);
         glView = findViewById(R.id.glView);
         glView.setPreserveEGLContextOnPause(true);
-        glView.setRenderer(new GameRenderer(world, sensors));
+        renderer = new GameRenderer(world, sensors);
+        glView.setRenderer(renderer);
         glView.setRenderMode(GameView.RENDERMODE_CONTINUOUSLY);
 
         scoreTv = findViewById(R.id.scoreTv);
@@ -97,6 +89,13 @@ public class MainActivity extends AppCompatActivity {
         overScore = findViewById(R.id.overScore);
         overBest = findViewById(R.id.overBest);
         btnSound = findViewById(R.id.btnSound);
+        versionTv = findViewById(R.id.versionTv);
+        glErrorTv = findViewById(R.id.glErrorTv);
+        try {
+            versionTv.setText("v" + getPackageManager()
+                    .getPackageInfo(getPackageName(), 0).versionName);
+        } catch (Exception ignored) {
+        }
         healthBar = findViewById(R.id.healthBar);
         flashView = findViewById(R.id.flashView);
         menuPanel = findViewById(R.id.menuPanel);
@@ -154,6 +153,75 @@ public class MainActivity extends AppCompatActivity {
 
         ui.removeCallbacks(ticker);
         ui.post(ticker);
+    }
+
+    // ---------- crash reporting ----------
+
+    private void installCrashReporter() {
+        final Thread.UncaughtExceptionHandler prev = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
+            String report = buildCrashReport(t, e);
+            saveCrashReport(report);
+            showCrashToast(report);
+            if (prev != null) prev.uncaughtException(t, e);
+        });
+    }
+
+    private String buildCrashReport(Thread thread, Throwable e) {
+        StringBuilder sb = new StringBuilder("Photon Strike AR - crash report\n");
+        try {
+            sb.append("Version: ").append(getPackageManager()
+                    .getPackageInfo(getPackageName(), 0).versionName).append('\n');
+        } catch (Exception ignored) {
+        }
+        sb.append("Thread: ").append(thread.getName()).append('\n');
+        sb.append("Exception: ").append(e.getClass().getName());
+        if (e.getMessage() != null) sb.append(": ").append(e.getMessage());
+        sb.append('\n');
+        StackTraceElement[] st = e.getStackTrace();
+        for (int i = 0; i < Math.min(st.length, 16); i++) {
+            sb.append("  at ").append(st[i].toString()).append('\n');
+        }
+        return sb.toString();
+    }
+
+    private void showCrashToast(final String report) {
+        final String shown = report.length() > 480 ? report.substring(0, 480) + "..." : report;
+        new Handler(Looper.getMainLooper()).post(() -> {
+            try {
+                Toast.makeText(getApplicationContext(), shown, Toast.LENGTH_LONG).show();
+            } catch (Exception ignored) {
+            }
+        });
+    }
+
+    private void saveCrashReport(String report) {
+        try {
+            java.io.File dir = getExternalFilesDir(null);
+            if (dir != null) {
+                java.io.FileWriter fw = new java.io.FileWriter(new java.io.File(dir, "crash.txt"));
+                fw.write(report);
+                fw.close();
+            }
+        } catch (Exception ignored) {
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            try {
+                android.content.ContentValues cv = new android.content.ContentValues();
+                cv.put(android.provider.MediaStore.Downloads.DISPLAY_NAME, "photon-strike-crash.txt");
+                cv.put(android.provider.MediaStore.Downloads.MIME_TYPE, "text/plain");
+                android.net.Uri uri = getContentResolver().insert(
+                        android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                if (uri != null) {
+                    java.io.OutputStream os = getContentResolver().openOutputStream(uri);
+                    if (os != null) {
+                        os.write(report.getBytes());
+                        os.close();
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
     }
 
     // ---------- game flow ----------
@@ -220,8 +288,14 @@ public class MainActivity extends AppCompatActivity {
     // ---------- HUD ----------
 
     private void onTick() {
-        ArrayList<int[]> evs = world.drainEvents();
-        for (int[] ev : evs) {
+        try {
+            String ge = renderer == null ? null : renderer.getGlError();
+            if (ge != null) {
+                glErrorTv.setVisibility(View.VISIBLE);
+                glErrorTv.setText("3D ERROR: " + ge);
+            }
+            ArrayList<int[]> evs = world.drainEvents();
+            for (int[] ev : evs) {
             int type = ev[0];
             if (type == GameWorld.EV_HURT) {
                 flashView.animate().cancel();
@@ -251,6 +325,9 @@ public class MainActivity extends AppCompatActivity {
                     world.reloading ? R.color.red : R.color.orange));
             healthBar.setProgress((int) world.health);
             updateWeaponLabel();
+        }
+        } catch (Throwable t) {
+            android.util.Log.e("MainActivity", "tick failed", t);
         }
     }
 

@@ -83,7 +83,7 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
             "varying vec3 vC;\n" +
             "void main() {\n" +
             "    vec2 d = gl_PointCoord - vec2(0.5);\n" +
-            "    float a = smoothstep(0.5, 0.05, length(d));\n" +
+            "    float a = 1.0 - smoothstep(0.05, 0.5, length(d));\n" +
             "    gl_FragColor = vec4(vC * a, 1.0);\n" +
             "}\n";
 
@@ -122,6 +122,8 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
     private FloatBuffer ptBuf;
     private int surfaceW = 1, surfaceH = 1;
     private long lastNanos = 0;
+    private boolean glReady = false;
+    private String glErrorMessage = null;
 
     public GameRenderer(GameWorld world, SensorEngine sensors) {
         this.world = world;
@@ -131,7 +133,8 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
 
     @Override
     public void onSurfaceCreated(GL10 gl, EGLConfig config) {
-        GLES20.glClearColor(0f, 0f, 0f, 0f);
+        try {
+            GLES20.glClearColor(0f, 0f, 0f, 0f);
         GLES20.glEnable(GLES20.GL_DEPTH_TEST);
         GLES20.glDepthFunc(GLES20.GL_LEQUAL);
         GLES20.glDisable(GLES20.GL_CULL_FACE);
@@ -158,6 +161,17 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         tracerBuf = ByteBuffer.allocateDirect(MAX_TRACERS * 6 * 9 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
         ptBuf = ByteBuffer.allocateDirect(MAX_PUFFS * 8 * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
         lastNanos = System.nanoTime();
+            glReady = true;
+            glErrorMessage = null;
+        } catch (Throwable t) {
+            glReady = false;
+            glErrorMessage = t.getClass().getSimpleName() + ": " + t.getMessage();
+            android.util.Log.e("GameRenderer", "GL init failed", t);
+        }
+    }
+
+    public synchronized String getGlError() {
+        return glErrorMessage;
     }
 
     private void buildMeshes() {
@@ -183,15 +197,35 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
 
     @Override
     public void onSurfaceChanged(GL10 gl, int width, int height) {
-        surfaceW = Math.max(1, width);
-        surfaceH = Math.max(1, height);
-        GLES20.glViewport(0, 0, width, height);
-        float aspect = (float) surfaceW / (float) surfaceH;
-        Matrix.perspectiveM(proj, 0, 55f, aspect, 0.05f, 200f);
+        try {
+            surfaceW = Math.max(1, width);
+            surfaceH = Math.max(1, height);
+            GLES20.glViewport(0, 0, width, height);
+            float aspect = (float) surfaceW / (float) surfaceH;
+            Matrix.perspectiveM(proj, 0, 55f, aspect, 0.05f, 200f);
+        } catch (Throwable t) {
+            glReady = false;
+            glErrorMessage = t.getClass().getSimpleName() + ": " + t.getMessage();
+        }
     }
 
     @Override
     public void onDrawFrame(GL10 gl) {
+        if (!glReady) {
+            GLES20.glClearColor(0f, 0f, 0f, 0f);
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
+            return;
+        }
+        try {
+            drawFrameInner(gl);
+        } catch (Throwable t) {
+            glReady = false;
+            glErrorMessage = t.getClass().getSimpleName() + ": " + t.getMessage();
+            android.util.Log.e("GameRenderer", "GL frame failed", t);
+        }
+    }
+
+    private void drawFrameInner(GL10 gl) {
         long now = System.nanoTime();
         float dt = (now - lastNanos) / 1e9f;
         lastNanos = now;
@@ -364,6 +398,7 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         GLES20.glEnable(GLES20.GL_BLEND);
         GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE);
         GLES20.glDepthMask(false);
+        GLES20.glColorMask(true, true, true, false);
         GLES20.glUseProgram(progMain);
         GLES20.glUniformMatrix4fv(uMVP, 1, false, proj, 0);
         GLES20.glUniformMatrix4fv(uMV, 1, false, ident, 0);
@@ -383,6 +418,7 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         GLES20.glDisableVertexAttribArray(aPosL);
         GLES20.glDisableVertexAttribArray(aNormalL);
         GLES20.glDisableVertexAttribArray(aColorL);
+        GLES20.glColorMask(true, true, true, true);
         GLES20.glDepthMask(true);
         GLES20.glDisable(GLES20.GL_BLEND);
     }
@@ -419,6 +455,7 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         GLES20.glEnable(GLES20.GL_BLEND);
         GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE);
         GLES20.glDepthMask(false);
+        GLES20.glColorMask(true, true, true, false);
         GLES20.glUseProgram(progPts);
         GLES20.glUniformMatrix4fv(uVPW, 1, false, vp, 0);
         GLES20.glUniformMatrix4fv(uVPD, 1, false, proj, 0);
@@ -440,6 +477,7 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
         GLES20.glDisableVertexAttribArray(aSL);
         GLES20.glDisableVertexAttribArray(aCL);
         GLES20.glDisableVertexAttribArray(aDispL);
+        GLES20.glColorMask(true, true, true, true);
         GLES20.glDepthMask(true);
         GLES20.glDisable(GLES20.GL_BLEND);
     }
