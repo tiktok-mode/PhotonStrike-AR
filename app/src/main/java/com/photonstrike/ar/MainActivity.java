@@ -63,6 +63,15 @@ public class MainActivity extends AppCompatActivity {
         // Full crash reporting: toast on screen + Downloads/crash file
         installCrashReporter();
 
+        try {
+            normalInit();
+        } catch (Throwable t) {
+            // Never close the app: show the error inside the app itself
+            showFatalScreen(t);
+        }
+    }
+
+    private void normalInit() {
         setContentView(R.layout.activity_main);
 
         prefs = getSharedPreferences("photonstrike", MODE_PRIVATE);
@@ -169,6 +178,9 @@ public class MainActivity extends AppCompatActivity {
 
     private String buildCrashReport(Thread thread, Throwable e) {
         StringBuilder sb = new StringBuilder("Photon Strike AR - crash report\n");
+        sb.append("Device: ").append(android.os.Build.MANUFACTURER).append(' ')
+                .append(android.os.Build.MODEL)
+                .append(" (Android ").append(android.os.Build.VERSION.RELEASE).append(")\n");
         try {
             sb.append("Version: ").append(getPackageManager()
                     .getPackageInfo(getPackageName(), 0).versionName).append('\n');
@@ -285,6 +297,59 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    // ---------- fatal error screen (never close the app) ----------
+
+    private void showFatalScreen(Throwable t) {
+        try {
+            final String report = buildCrashReport(Thread.currentThread(), t);
+            saveCrashReport(report);
+            android.util.Log.e("MainActivity", "FATAL", t);
+
+            android.widget.ScrollView sv = new android.widget.ScrollView(this);
+            android.widget.LinearLayout ll = new android.widget.LinearLayout(this);
+            ll.setOrientation(android.widget.LinearLayout.VERTICAL);
+            ll.setPadding(dp(16), dp(20), dp(16), dp(20));
+            ll.setBackgroundColor(0xFF0A0F16);
+
+            android.widget.TextView title = new android.widget.TextView(this);
+            title.setText("حدث خطأ — اضغط \"نسخ النص\" ثم أرسل النص هنا في المحادثة");
+            title.setTextColor(0xFFFF7B7B);
+            title.setTextSize(15);
+            title.setPadding(0, 0, 0, dp(10));
+
+            android.widget.Button copy = new android.widget.Button(this);
+            copy.setText("نسخ النص");
+            copy.setOnClickListener(v -> {
+                try {
+                    android.content.ClipboardManager cm =
+                            (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                    cm.setPrimaryClip(android.content.ClipData.newPlainText("crash", report));
+                    Toast.makeText(this, "تم النسخ — الصقه في المحادثة", Toast.LENGTH_LONG).show();
+                } catch (Exception ignored) {
+                }
+            });
+
+            android.widget.TextView tv = new android.widget.TextView(this);
+            tv.setText(report);
+            tv.setTextColor(0xFFCFE8FF);
+            tv.setTextSize(11);
+            tv.setTypeface(android.graphics.Typeface.MONOSPACE);
+            tv.setPadding(0, dp(10), 0, dp(30));
+
+            ll.addView(title);
+            ll.addView(copy);
+            ll.addView(tv);
+            sv.addView(ll);
+            setContentView(sv);
+        } catch (Throwable ignore) {
+            android.util.Log.e("MainActivity", "fatal screen failed", ignore);
+        }
+    }
+
+    private int dp(int v) {
+        return Math.round(v * getResources().getDisplayMetrics().density);
+    }
+
     // ---------- HUD ----------
 
     private void onTick() {
@@ -345,29 +410,41 @@ public class MainActivity extends AppCompatActivity {
     protected void onStart() {
         super.onStart();
         try {
-            sensors.setDisplayRotation(getWindowManager().getDefaultDisplay().getRotation());
-        } catch (Exception ignored) {
+            try {
+                sensors.setDisplayRotation(getWindowManager().getDefaultDisplay().getRotation());
+            } catch (Exception ignored) {
+            }
+            sensors.start();
+            ui.removeCallbacks(ticker);
+            ui.post(ticker);
+        } catch (Throwable t) {
+            showFatalScreen(t);
         }
-        sensors.start();
-        ui.removeCallbacks(ticker);
-        ui.post(ticker);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        glView.onResume();
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
-                == PackageManager.PERMISSION_GRANTED) {
-            bindCameraIfNeeded();
+        try {
+            if (glView != null) glView.onResume();
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA)
+                    == PackageManager.PERMISSION_GRANTED) {
+                bindCameraIfNeeded();
+            }
+        } catch (Throwable t) {
+            showFatalScreen(t);
         }
     }
 
     @Override
     protected void onPause() {
         super.onPause();
-        glView.onPause();
-        world.setFiring(false);
+        try {
+            if (glView != null) glView.onPause();
+            if (world != null) world.setFiring(false);
+        } catch (Throwable t) {
+            android.util.Log.e("MainActivity", "pause failed", t);
+        }
     }
 
     @Override
