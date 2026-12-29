@@ -67,7 +67,12 @@ public final class GameRenderer implements GLSurfaceView.Renderer {
             "attribute float aDisp;\n" +
             "varying vec3 vC;\n" +
             "void main() {\n" +
-            "    vec4 cp = aDisp > 0.5 ? (uVPD * vec4(aP, 1.0)) : (uVPW * vec4(aP, 1.0));\n" +
+            "    vec4 cp;\n" +
+            "    if (aDisp > 0.5) {\n" +
+            "        cp = uVPD * vec4(aP, 1.0);\n" +
+            "    } else {\n" +
+            "        cp = uVPW * vec4(aP, 1.0);\n" +
+            "    }\n" +
             "    gl_Position = cp;\n" +
             "    gl_PointSize = clamp(aS * uPtScale / max(cp.w, 0.001), 1.0, 128.0);\n" +
             "    vC = aC;\n" +

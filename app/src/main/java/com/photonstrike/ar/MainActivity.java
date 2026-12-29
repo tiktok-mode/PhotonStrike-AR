@@ -57,6 +57,21 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // Save any crash to Android/data/com.photonstrike.ar/files/crash.txt for diagnosis
+        final Thread.UncaughtExceptionHandler prev =
+                Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((t, e) -> {
+            try {
+                java.io.File f = new java.io.File(getExternalFilesDir(null), "crash.txt");
+                java.io.PrintWriter pw = new java.io.PrintWriter(f);
+                pw.println(android.util.Log.getStackTraceString(e));
+                pw.close();
+            } catch (Exception ignored) {
+            }
+            if (prev != null) prev.uncaughtException(t, e);
+        });
+
         setContentView(R.layout.activity_main);
 
         prefs = getSharedPreferences("photonstrike", MODE_PRIVATE);
