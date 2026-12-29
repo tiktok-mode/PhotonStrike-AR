@@ -1,0 +1,16 @@
+# Gradle / IDE
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Keystore is intentionally committed for reproducible open-source builds
+# (self-signed demo key, password documented in README)

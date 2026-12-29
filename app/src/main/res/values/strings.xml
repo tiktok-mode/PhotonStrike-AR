@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Photon Strike AR</string>
+    <string name="start">START MISSION</string>
+    <string name="sound_on">SOUND: ON</string>
+    <string name="sound_off">SOUND: OFF</string>
+    <string name="grant_camera">ALLOW CAMERA</string>
+    <string name="camera_rationale">Photon Strike AR uses the camera to place drones in your real surroundings. Nothing is recorded or uploaded.</string>
+    <string name="howto">Aim by physically turning your phone — the camera is your scope.\nHold FIRE to shoot. Drones spawn around you: turn, aim, destroy.\nThey fly closer and attack — survive as many waves as you can!</string>
+    <string name="score_fmt">SCORE %d</string>
+    <string name="best_fmt">BEST %d</string>
+    <string name="wave_fmt">WAVE %d</string>
+    <string name="ammo_fmt">%d / %d</string>
+    <string name="weapon_fmt">WEAPON: %s</string>
+    <string name="paused">PAUSED</string>
+    <string name="resume">RESUME</string>
+    <string name="retry">RETRY</string>
+    <string name="main_menu">MAIN MENU</string>
+    <string name="game_over">GAME OVER</string>
+    <string name="wave_incoming">WAVE %d INCOMING</string>
+    <string name="fire">FIRE</string>
+    <string name="reload">RELOAD</string>
+    <string name="pause">II</string>
+</resources>

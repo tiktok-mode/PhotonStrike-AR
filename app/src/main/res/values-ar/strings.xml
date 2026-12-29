@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Photon Strike AR</string>
+    <string name="start">ابدأ المهمة</string>
+    <string name="sound_on">الصوت: مفعّل</string>
+    <string name="sound_off">الصوت: متوقف</string>
+    <string name="grant_camera">السماح بالكاميرا</string>
+    <string name="camera_rationale">تستخدم اللعبة الكاميرا لوضع الطائرات المسيّرة في محيطك الحقيقي. لا يتم تسجيل أو رفع أي شيء.</string>
+    <string name="howto">وجّه الهاتف جسديًا لتصويب — الكاميرا هي سلاحك.\nاضغط مطولاً على زر النار للرمي. تظهر الطائرات المسيّرة حولك: لفّ، صوّب، دمّر.\nتطير نحوك وتهاجم — انجُ من أكبر عدد ممكن من الموجات!</string>
+    <string name="score_fmt">النقاط %d</string>
+    <string name="best_fmt">الأفضل %d</string>
+    <string name="wave_fmt">الموجة %d</string>
+    <string name="ammo_fmt">%d / %d</string>
+    <string name="weapon_fmt">السلاح: %s</string>
+    <string name="paused">متوقف مؤقتاً</string>
+    <string name="resume">استئناف</string>
+    <string name="retry">إعادة</string>
+    <string name="main_menu">القائمة الرئيسية</string>
+    <string name="game_over">انتهت اللعبة</string>
+    <string name="wave_incoming">الموجة %d قادمة!</string>
+    <string name="fire">نار</string>
+    <string name="reload">تعبئة</string>
+    <string name="pause">II</string>
+</resources>
